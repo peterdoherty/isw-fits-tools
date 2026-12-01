@@ -262,7 +262,7 @@ def _output_names(blocks: list[tuple[int, str, bool]]) -> set[str]:
                 continue
             try:
                 params = list(inspect.signature(func).parameters)  # type: ignore[arg-type]
-            except (TypeError, ValueError):
+            except TypeError, ValueError:
                 continue
             for name, arg in zip(params, node.args, strict=False):
                 if (

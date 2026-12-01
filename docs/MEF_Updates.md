@@ -337,10 +337,7 @@ functions just because this search finds an integer.
 
 ```python
 commit_hdu_results(
-    results=[
-        HDUResult(source=..., destination_hdu=..., data=..., header=...),
-        ...
-    ],
+    results=[HDUResult(source=..., destination_hdu=..., data=..., header=...), ...],
     output_file=destination_file,
     output_mode="preserve",
     structure_policy="compatible",

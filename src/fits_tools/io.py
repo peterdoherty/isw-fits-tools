@@ -821,7 +821,7 @@ def get_data(
 
         return sliced
 
-    except (FitsToolsError, TypeError):
+    except FitsToolsError, TypeError:
         raise
     except Exception as e:  # pragma: no cover
         raise FitsToolsError(f"Failed to read data: {e}") from e

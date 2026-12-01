@@ -293,7 +293,7 @@ def _load_mask_from_fits(
 
             return (m != 0).astype(bool)
 
-    except (FileHandlingError, DataShapeError):
+    except FileHandlingError, DataShapeError:
         raise
     except Exception as e:
         raise FileHandlingError(

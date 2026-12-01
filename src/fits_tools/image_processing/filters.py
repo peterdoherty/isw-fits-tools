@@ -158,7 +158,7 @@ def _validated_call(func: Any, *args: Any, **kwargs: Any) -> Any:
     """Validate call parameters against ``func`` signature, then invoke it."""
     try:
         sig = inspect.signature(func)
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         return func(*args, **kwargs)
 
     try:

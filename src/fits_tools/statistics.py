@@ -635,7 +635,7 @@ def stats(
             )
         return getattr(all_stats, attr_name)
 
-    except (FileHandlingError, ValueError, HeaderKeywordError, ImageProcessingError):
+    except FileHandlingError, ValueError, HeaderKeywordError, ImageProcessingError:
         raise
     except Exception as e:
         logger.error(
@@ -794,7 +794,7 @@ def robust_stats(
             mask=mask_2d,
         )
 
-    except (FileHandlingError, HeaderKeywordError, TypeError):
+    except FileHandlingError, HeaderKeywordError, TypeError:
         raise
     except Exception as e:
         input_desc = (

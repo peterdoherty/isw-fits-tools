@@ -467,7 +467,7 @@ def remove_hdus_from_file(
             dry_run=dry_run,
             operation="remove-hdus",
         )
-    except (FileHandlingError, InvalidParameterError, HDUStructureError):
+    except FileHandlingError, InvalidParameterError, HDUStructureError:
         raise
     except Exception as exc:  # pragma: no cover
         logger.exception("Unexpected failure while removing HDUs from %s", input_path)
@@ -603,7 +603,7 @@ def add_hdus_to_file(
             dry_run=dry_run,
             operation="add-hdus",
         )
-    except (FileHandlingError, InvalidParameterError, HDUStructureError):
+    except FileHandlingError, InvalidParameterError, HDUStructureError:
         raise
     except Exception as exc:  # pragma: no cover
         logger.exception("Unexpected failure while adding HDUs to %s", input_path)
@@ -706,7 +706,7 @@ def reorder_hdus_in_file(
             dry_run=dry_run,
             operation="reorder-hdus",
         )
-    except (FileHandlingError, InvalidParameterError, HDUStructureError):
+    except FileHandlingError, InvalidParameterError, HDUStructureError:
         raise
     except Exception as exc:  # pragma: no cover
         logger.exception("Unexpected failure while reordering HDUs in %s", input_path)

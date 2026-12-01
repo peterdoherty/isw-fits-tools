@@ -203,7 +203,7 @@ def get_hdu_identity(hdu: Any, index: int) -> HDUIdentity:
                 )
                 if all(length > 0 for length in fits_shape):
                     shape = tuple(reversed(fits_shape))
-        except (TypeError, ValueError, OverflowError):
+        except TypeError, ValueError, OverflowError:
             shape = None
 
     return HDUIdentity(
@@ -575,7 +575,7 @@ def resolve_hdu_index_in_file(
                 require_data=require_data,
                 filepath=filepath,
             )
-    except (FileHandlingError, InvalidHDUIndexError, InvalidParameterError):
+    except FileHandlingError, InvalidHDUIndexError, InvalidParameterError:
         raise
     except Exception as exc:
         raise FileHandlingError(

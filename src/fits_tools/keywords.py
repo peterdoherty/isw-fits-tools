@@ -241,7 +241,7 @@ def get_key(
                 filepath=filepath,
             )
 
-    except (InvalidHDUIndexError, HeaderKeywordError):
+    except InvalidHDUIndexError, HeaderKeywordError:
         raise
     except ValueError as e:
         raise ValueError(f"Invalid HDU selector {hdu!r}: {e}") from e
@@ -419,7 +419,7 @@ def delete_key(
                 filepath=filepath,
             )
 
-    except (InvalidHDUIndexError, HeaderKeywordError):
+    except InvalidHDUIndexError, HeaderKeywordError:
         raise
     except ValueError as e:
         raise ValueError(f"Invalid HDU selector {hdu!r}: {e}") from e
