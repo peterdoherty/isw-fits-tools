@@ -7,7 +7,7 @@ name = "isw-fits-tools"
 version = "0.7.1"
 description = "Comprehensive FITS file manipulation and image processing toolkit"
 readme = "README.md"
-requires-python = ">=3.11"
+requires-python = ">=3.14"
 license = "GPL-3.0-only"
 authors = [
     {name = "Peter Doherty", email = "peter.doherty@cfa.harvard.edu"}
@@ -19,8 +19,7 @@ classifiers = [
     "Intended Audience :: Science/Research",
     "Topic :: Scientific/Engineering :: Astronomy",
     "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.11",
-    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.14",
 ]
 dependencies = [
     "numpy>=1.23",
@@ -75,7 +74,7 @@ fail_under = 80
 
 [tool.ruff]
 line-length = 88
-target-version = "py311"
+target-version = "py314"
 
 [tool.ruff.lint]
 select = [
@@ -96,7 +95,7 @@ ignore = [
 "__init__.py" = ["F401"]
 
 [tool.mypy]
-python_version = "3.11"
+python_version = "3.14"
 files = [
     "src/fits_tools/array_validation.py",
     "src/fits_tools/artifacts/report.py",
