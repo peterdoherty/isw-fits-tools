@@ -28,7 +28,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, TypeAlias
+from typing import Any
 
 import numpy as np
 from astropy.io import fits
@@ -89,8 +89,8 @@ __all__ = [
 # Internal type aliases
 # =============================================================================
 
-_ExtNameFilter: TypeAlias = str | Iterable[str] | None
-_ImageHDU: TypeAlias = fits.PrimaryHDU | fits.ImageHDU | fits.CompImageHDU
+type _ExtNameFilter = str | Iterable[str] | None
+type _ImageHDU = fits.PrimaryHDU | fits.ImageHDU | fits.CompImageHDU
 
 
 # =============================================================================

@@ -17,7 +17,7 @@ from __future__ import annotations
 import logging
 from collections.abc import Iterable
 from pathlib import Path
-from typing import TypeVar, cast
+from typing import cast
 
 from .exceptions import InvalidParameterError
 from .types import StrOrPath
@@ -28,7 +28,6 @@ try:
 except ImportError:  # pragma: no cover
     _tqdm = None
 
-_T = TypeVar("_T")
 
 __all__ = [
     "setup_logger",
@@ -257,9 +256,9 @@ def derive_out_path(
 # =============================================================================
 
 
-def maybe_tqdm(
-    iterable: Iterable[_T], desc: str = "Processing", **kwargs: object
-) -> Iterable[_T]:
+def maybe_tqdm[T](
+    iterable: Iterable[T], desc: str = "Processing", **kwargs: object
+) -> Iterable[T]:
     """Wrap an iterable with tqdm if available.
 
     Parameters
@@ -278,7 +277,7 @@ def maybe_tqdm(
     """
     if _tqdm is None:
         return iterable
-    return cast(Iterable[_T], _tqdm(iterable, desc=desc, **kwargs))
+    return cast(Iterable[T], _tqdm(iterable, desc=desc, **kwargs))
 
 
 def is_tqdm_available() -> bool:

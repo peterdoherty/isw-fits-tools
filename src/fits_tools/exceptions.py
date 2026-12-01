@@ -810,7 +810,7 @@ def fits_operation_context(
     operation: str,
     filepath: StrOrPath | None = None,
     reraise_as: type[FitsToolsError] = FitsToolsError,
-) -> Generator[None, None, None]:
+) -> Generator[None]:
     """Context manager that converts non-fits_tools exceptions to fits_tools ones.
 
     Catches any exception that is not already a :class:`FitsToolsError`,

@@ -17,9 +17,8 @@ RegionType
 
 from enum import Enum
 from pathlib import Path
-from typing import TypeAlias
 
-StrOrPath: TypeAlias = str | Path
+type StrOrPath = str | Path
 
 
 class RegionType(Enum):
