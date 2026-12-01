@@ -253,11 +253,11 @@ calibration and image combining. Some fixes change results; read
   mask, artifact-detection, simulation, statistics, validation, and quality
   control utilities.
 
-[Unreleased]: https://github.com/peterdoherty/fits-tools/compare/v0.7.1...HEAD
-[0.7.1]: https://github.com/peterdoherty/fits-tools/releases/tag/v0.7.1
-[0.7.0]: https://github.com/peterdoherty/fits-tools/releases/tag/v0.7.0
-[0.6.0]: https://github.com/peterdoherty/fits-tools/releases/tag/v0.6.0
-[0.5.0]: https://github.com/peterdoherty/fits-tools/releases/tag/v0.5.0
-[0.4.0]: https://github.com/peterdoherty/fits-tools/releases/tag/v0.4.0
-[0.3.0]: https://github.com/peterdoherty/fits-tools/releases/tag/v0.3.0
-[0.2.0]: https://github.com/peterdoherty/fits-tools/releases/tag/v0.2.0
+[Unreleased]: https://github.com/peterdoherty/isw-fits-tools/compare/v0.7.1...HEAD
+[0.7.1]: https://github.com/peterdoherty/isw-fits-tools/releases/tag/v0.7.1
+[0.7.0]: https://github.com/peterdoherty/isw-fits-tools/releases/tag/v0.7.0
+[0.6.0]: https://github.com/peterdoherty/isw-fits-tools/releases/tag/v0.6.0
+[0.5.0]: https://github.com/peterdoherty/isw-fits-tools/releases/tag/v0.5.0
+[0.4.0]: https://github.com/peterdoherty/isw-fits-tools/releases/tag/v0.4.0
+[0.3.0]: https://github.com/peterdoherty/isw-fits-tools/releases/tag/v0.3.0
+[0.2.0]: https://github.com/peterdoherty/isw-fits-tools/releases/tag/v0.2.0

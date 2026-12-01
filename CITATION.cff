@@ -8,8 +8,8 @@ authors:
   - family-names: "Doherty"
     given-names: "Peter"
     email: "peter.doherty@cfa.harvard.edu"
-repository-code: "https://github.com/peterdoherty/fits-tools"
-url: "https://github.com/peterdoherty/fits-tools"
+repository-code: "https://github.com/peterdoherty/isw-fits-tools"
+url: "https://github.com/peterdoherty/isw-fits-tools"
 license: "GPL-3.0-only"
 keywords:
   - FITS

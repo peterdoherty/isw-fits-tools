@@ -7,7 +7,7 @@ clear provenance over cleverness.
 ## Development Setup
 
 ```bash
-git clone https://github.com/peterdoherty/fits-tools.git
+git clone https://github.com/peterdoherty/isw-fits-tools.git
 cd fits-tools
 python -m venv .venv
 source .venv/bin/activate

@@ -18,7 +18,7 @@ The package is not published on PyPI; install it from GitHub.
 
 ### Install a release
 ```bash
-pip install "isw-fits-tools @ git+https://github.com/peterdoherty/fits-tools.git@v0.7.1"
+pip install "isw-fits-tools @ git+https://github.com/peterdoherty/isw-fits-tools.git@v0.7.1"
 ```
 
 Replace `v0.7.1` with another release tag, or omit `@v0.7.1` to install the
@@ -26,7 +26,7 @@ latest `main`.
 
 ### From source
 ```bash
-git clone https://github.com/peterdoherty/fits-tools.git
+git clone https://github.com/peterdoherty/isw-fits-tools.git
 cd fits-tools
 pip install -e .
 ```
@@ -78,7 +78,7 @@ source checkout, e.g. `pip install -e ".[plotting,progress]"`):
 - `progress`: tqdm progress bars
 
 ```bash
-pip install "isw-fits-tools[plotting,progress] @ git+https://github.com/peterdoherty/fits-tools.git@v0.7.1"
+pip install "isw-fits-tools[plotting,progress] @ git+https://github.com/peterdoherty/isw-fits-tools.git@v0.7.1"
 ```
 
 ## Experimental and Unimplemented Detectors

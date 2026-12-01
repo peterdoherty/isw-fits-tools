@@ -28,10 +28,10 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/peterdoherty/fits-tools"
-Documentation = "https://github.com/peterdoherty/fits-tools/tree/main/docs/manual"
-Repository = "https://github.com/peterdoherty/fits-tools"
-Issues = "https://github.com/peterdoherty/fits-tools/issues"
+Homepage = "https://github.com/peterdoherty/isw-fits-tools"
+Documentation = "https://github.com/peterdoherty/isw-fits-tools/tree/main/docs/manual"
+Repository = "https://github.com/peterdoherty/isw-fits-tools"
+Issues = "https://github.com/peterdoherty/isw-fits-tools/issues"
 
 [project.optional-dependencies]
 progress = ["tqdm"]
