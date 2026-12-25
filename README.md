@@ -66,7 +66,7 @@ print(f"Mean: {result.mean}, Std: {result.std}")
 
 ## Requirements
 
-- Python >= 3.11
+- Python >= 3.14
 - numpy >= 1.23
 - astropy >= 5.0
 - scipy >= 1.10

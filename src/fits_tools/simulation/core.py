@@ -305,7 +305,8 @@ def add_photon_noise(
     # Clip negative values before Poisson (Poisson requires non-negative)
     electrons = np.maximum(0, electrons)
     noisy_electrons = rng.poisson(electrons)
-    return (noisy_electrons / gain).astype(data.dtype)
+    noisy: np.ndarray = (noisy_electrons / gain).astype(data.dtype)
+    return noisy
 
 
 def add_hot_pixels(
