@@ -7,6 +7,24 @@ versioning for public releases.
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-25
+
+The RTS search that ISW Inspect was built with is now here, so that Inspect
+and isw-characterize use one definition of an RTS pixel.
+
+### Added
+
+- `fits_tools.rts_search`: search a frame stack for random telegraph signal
+  (RTS) pixels with any of four parameter sets (`COMBINED`, `PIPELINE_1_0`,
+  `INSPECT_P6B3`, `NOISE`), compare several in one pass (`sweep`), explain one
+  pixel's verdict (`explain`), and write catalogs and reports. Moved from
+  isw-inspect 193a6dc; its numbers are unchanged.
+- `tools/rts_calibration.py`, which makes the search's threshold tables.
+
+### Fixed
+
+- The CI checks run Python 3.14, the version the package requires.
+
 ## [0.7.1] - 2026-11-25
 
 Bug-fix release: invalid calibrated pixels are NaN again, not 0.
@@ -253,7 +271,8 @@ calibration and image combining. Some fixes change results; read
   mask, artifact-detection, simulation, statistics, validation, and quality
   control utilities.
 
-[Unreleased]: https://github.com/peterdoherty/isw-fits-tools/compare/v0.7.1...HEAD
+[Unreleased]: https://github.com/peterdoherty/isw-fits-tools/compare/v0.8.0...HEAD
+[0.8.0]: https://github.com/peterdoherty/isw-fits-tools/releases/tag/v0.8.0
 [0.7.1]: https://github.com/peterdoherty/isw-fits-tools/releases/tag/v0.7.1
 [0.7.0]: https://github.com/peterdoherty/isw-fits-tools/releases/tag/v0.7.0
 [0.6.0]: https://github.com/peterdoherty/isw-fits-tools/releases/tag/v0.6.0

@@ -15,7 +15,8 @@
 The public nonlinearity, per-pixel noise, RTS, charge-trap, and amplifier-glow
 detector entry points are placeholders: they emit warnings and return empty
 masks. Their draft implementations are experimental and have not been
-validated for scientific use.
+validated for scientific use. For RTS pixels use the
+<a href="#rts-search">RTS search</a> below.
 </aside>
 <p>Automated detection of hot, dead, bright, and noisy pixels from calibration frames.</p>
 </header>
@@ -173,6 +174,41 @@ dark_stack = np.stack([get_data(f) for f in sorted(Path("dark_frames/").glob("*.
 temporal_bpm, stats = detect_temporal_defects(dark_stack, threshold_sigma=5.0)
 print(f"{stats['num_defects']} unstable pixels across {stats['n_frames']} frames")
 </code></pre>
+
+<h2 id="rts-search">RTS Search</h2>
+
+<p><code>fits_tools.rts_search</code> finds random telegraph signal pixels in a
+stack of bias or dark frames, with a real two-state fit and thresholds
+calibrated on pure noise. ISW Inspect and isw-characterize both use it.</p>
+
+<pre><code>import numpy as np
+from fits_tools.rts_search.explain import explain
+from fits_tools.rts_search.params import COMBINED
+from fits_tools.rts_search.search import search
+
+# 100 bias frames (frames, rows, columns), with one RTS pixel
+rng = np.random.default_rng(1)
+stack = np.round(rng.normal(1000.0, 3.0, (100, 32, 32))).astype(np.uint16)
+stack[rng.random(100) &lt; 0.3, 10, 20] += 40
+
+result = search(stack, COMBINED)
+print(result.count(), result.kind[10, 20], result.amplitude[10, 20])
+
+# Why one pixel is, or is not, RTS: its series less each frame's median
+series = stack[:, 10, 20] - np.median(stack, axis=(1, 2))
+print(explain(series, COMBINED, quantum=1.0).kind)
+</code></pre>
+
+<table>
+<tr><th>Parameters</th><th>What counts as RTS</th></tr>
+<tr><td><code>COMBINED</code></td><td>Two-level, single-frame &plusmn;A, and one-sided RTS on every pixel, at a set false-alarm rate</td></tr>
+<tr><td><code>PIPELINE_1_0</code></td><td>Two-level only, among pixels past a variance screen, as isw-characterize's analyzer 1.0.0</td></tr>
+<tr><td><code>INSPECT_P6B3</code></td><td>ISW Inspect's earlier split and single-frame metrics</td></tr>
+<tr><td><code>NOISE</code></td><td><code>COMBINED</code> plus the noisy-pixel classes and their polarity</td></tr>
+</table>
+
+<p><code>COMBINED</code> needs at least 20 frames. <code>sweep()</code> runs
+several parameter sets while reading the frames once.</p>
 
 <h2>Detection Configuration</h2>
 

@@ -285,6 +285,18 @@ usage examples and detailed explanations.</p>
 <tr><td><code>analyze_bpm_statistics(bpm_array)</code></td><td>BPM statistics from file</td></tr>
 </table>
 
+<h2><a href="defects.html#rts-search">fits_tools.rts_search</a> &mdash; RTS Search</h2>
+
+<table>
+<tr><th>Function</th><th>Description</th></tr>
+<tr><td><code>search.search(frames, params=COMBINED, ...)</code></td><td>Verdict, amplitude, and score of every pixel</td></tr>
+<tr><td><code>search.sweep(frames, base, variations, ...)</code></td><td>Several parameter sets in one pass</td></tr>
+<tr><td><code>explain.explain(series, params, quantum=None, ...)</code></td><td>One pixel's verdict and why</td></tr>
+<tr><td><code>mixture.mixture_fit(values, ...)</code></td><td>The two-state fit of one pixel's samples</td></tr>
+<tr><td><code>catalog.write_catalog(path, result, ...)</code></td><td>CSV catalog with its parameters beside it</td></tr>
+<tr><td><code>params.RtsSearchParams</code></td><td>What a search looks for; presets in <code>params.PRESETS</code></td></tr>
+</table>
+
 <h2><a href="quality-control.html">fits_tools.quality_control</a></h2>
 
 <h3>Classes</h3>
