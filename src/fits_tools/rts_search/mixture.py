@@ -21,6 +21,13 @@ one in the last bits (labels that did not settle, a sample almost
 equidistant from the centres, or a statistic within a relative 1e-3 of a
 threshold) are refitted with ``mixture_fit``, so the verdicts are the
 scalar fit's.
+
+One cosmic-ray hit can hide two clear levels: it widens the single
+Gaussian or its state's variance, or takes a state for itself. So a
+series the fit rejects can be fitted again without its hits: at most a
+few frames, each more than ``HIT_RATIO`` times as far from the median as
+every frame kept (``count_hits``). Noise rarely has such frames, and
+what is left must pass the same limits for its own number of frames.
 """
 
 from __future__ import annotations
@@ -40,6 +47,8 @@ MIXTURE_ITERATIONS = 30
 MIXTURE_MIN_SAMPLES = 4  # the analyzer's minimum
 _TINY = np.finfo(float).tiny
 _MARGIN = 1e-3
+# A hit is more than this many times as far from the median as any frame kept.
+HIT_RATIO = 2.0
 
 # Verdicts (and the reason codes of rts_search's results).
 MIX_RTS = 0
@@ -316,6 +325,63 @@ def mixture_tile(
         out.minority[c] = fit.minority
         out.transitions[c] = fit.transitions
     return out
+
+
+def count_hits(s: np.ndarray, most: int) -> np.ndarray:
+    """How many frames of each sorted, finite column of *s* are hits: the
+    largest count up to *most* whose nearest hit lies more than ``HIT_RATIO``
+    times as far from the median as the farthest other frame, else 0. (More
+    than, so whole-number noise of 2 steps beside 1 is no hit.)"""
+    n, pixels = s.shape
+    count = np.zeros(pixels, dtype=np.int64)
+    if most < 1 or n < 2 * (most + 1):
+        return count
+    half = n // 2
+    median = s[half] if n % 2 else (s[half - 1] + s[half]) / 2.0
+    # The farthest frames are among the lowest and the highest.
+    far = np.concatenate([median - s[: most + 1], s[-(most + 1) :] - median])
+    far.sort(axis=0)
+    for hits in range(1, most + 1):
+        count[far[-hits] > HIT_RATIO * far[-hits - 1]] = hits
+    return count
+
+
+def hit_mask(values: np.ndarray, hits: int) -> np.ndarray:
+    """Which of one series' finite *values* are its *hits* (``count_hits``):
+    the frames farthest from the median."""
+    distance = np.abs(values - np.median(values))
+    mask = np.zeros(values.size, dtype=bool)
+    mask[np.argsort(distance, kind="stable")[values.size - hits :]] = True
+    return mask
+
+
+def refit_without_hits(
+    flat: np.ndarray, out: MixtureTile, columns: np.ndarray, hits: np.ndarray, **kwargs
+) -> None:
+    """Fit *columns* of *flat* again without their *hits* frames each, and put
+    those now two-level in *out* (as ``mixture_tile`` with *kwargs* fits
+    their finite frames); the others keep their first fit."""
+    frames = np.count_nonzero(np.isfinite(flat[:, columns]), axis=0) - hits
+    for number in np.unique(frames):  # one tile holds series of one length
+        same = np.flatnonzero(frames == number)
+        for start in range(0, same.size, HIT_BATCH):
+            chosen = same[start : start + HIT_BATCH]
+            batch = columns[chosen]
+            kept = np.empty((int(number), batch.size), order="F")
+            for i, (c, count) in enumerate(zip(batch, hits[chosen], strict=True)):
+                values = flat[:, c]
+                values = values[np.isfinite(values)]
+                kept[:, i] = values[~hit_mask(values, int(count))]
+            fit = mixture_tile(kept, **kwargs)
+            found = fit.verdict == MIX_RTS
+            for name in ("verdict", "amplitude", "separation", "confidence"):
+                getattr(out, name)[batch[found]] = getattr(fit, name)[found]
+            out.minority[batch[found]] = fit.minority[found]
+            out.transitions[batch[found]] = fit.transitions[found]
+
+
+# Columns refitted at once, so the copies stay small beside a tile.
+HIT_BATCH = 1024
 
 
 def sorted_percentile(s: np.ndarray, q: float) -> np.ndarray:

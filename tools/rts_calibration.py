@@ -45,9 +45,16 @@ limit, the quantization floor on). Each value is then raised to the largest
 at more frames, so the table never rises with frames. Paste the printed
 ``MIXTURE_BIC_QUANTILES`` into ``rts_search/calibration.py``.
 
+``--hits`` checks the refit without cosmic-ray hits (``hit_frames``) of
+``COMBINED``: how many of ``--pixels`` noise series, plain and with one hit
+of 20 to 2000 sigma each, are two-level without and with it, and what
+fraction of plain ones has a hit by ``count_hits``. With a hit everywhere,
+the refit must keep to the false-alarm rate by itself.
+
 Example::
 
     python tools/rts_calibration.py --pixels 4000000
+    python tools/rts_calibration.py --hits --frames 25 30 50 100 200 500
     python tools/rts_calibration.py --mixture --frames 20 25 30 40 50 60 80 100 150 200 500 1000
 
 The default frame counts and 4 M pixels take a few minutes on an M1.
@@ -323,6 +330,78 @@ def mixture_calibration(
     print(")")
 
 
+def hit_null(
+    frames: int, pixels: int, ratio: float, *, hit: bool, seed: int, workers: int = 4
+) -> tuple[int, int, int]:
+    """(series with a hit by ``count_hits``, two-level without the refit,
+    two-level with it) of *pixels* noise series, with one real *hit* each or none."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    from fits_tools.rts_search.calibration import mixture_threshold
+    from fits_tools.rts_search.mixture import (
+        MIX_RTS,
+        count_hits,
+        mixture_tile,
+        refit_without_hits,
+    )
+    from fits_tools.rts_search.params import COMBINED
+
+    limits = {
+        "bic_min": lambda n, r: mixture_threshold(n, COMBINED.false_alarm_rate, r),
+        "min_separation_sigma": COMBINED.min_separation_sigma,
+        "min_state_frames": COMBINED.min_state_frames,
+        "quantization_floor": True,
+        "quantum": None if math.isinf(ratio) else 1.0,
+    }
+    batch = max(5_000, min(100_000, 10_000_000 // frames))
+
+    def one(start: int) -> tuple[int, int, int]:
+        count = min(batch, pixels - start)
+        rng = np.random.default_rng(
+            [seed, frames, int(min(ratio, 1e6) * 1000), start, 1 + hit]
+        )
+        sigma = 1.0 if math.isinf(ratio) else ratio
+        x = np.asfortranarray(rng.normal(0.0, sigma, (frames, count)))
+        if hit:
+            size = 10 ** rng.uniform(np.log10(20), np.log10(2000), count)
+            x[rng.integers(frames, size=count), np.arange(count)] += sigma * size
+        if not math.isinf(ratio):
+            np.round(x, out=x)
+        fit = mixture_tile(x, **limits)
+        before = int(np.count_nonzero(fit.verdict == MIX_RTS))
+        hits = count_hits(np.sort(x, axis=0), COMBINED.hit_frames)
+        again = np.flatnonzero((hits > 0) & (fit.verdict != MIX_RTS))
+        if again.size:
+            refit_without_hits(x, fit, again, hits[again], **limits)
+        after = int(np.count_nonzero(fit.verdict == MIX_RTS))
+        return int(np.count_nonzero(hits)), before, after
+
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        counts = list(pool.map(one, range(0, pixels, batch)))
+    gated, before, after = (sum(c) for c in zip(*counts, strict=True))
+    return gated, before, after
+
+
+def hit_calibration(
+    frame_counts: list[int], ratios: list[float], pixels: int, seed: int
+) -> None:
+    print(
+        f"Refit without hits: {pixels} noise series per case, seed {seed}\n"
+        f"{'frames':>6} {'σ/q':>5} {'case':>9} {'has hits':>9} {'before':>7} {'after':>6}"
+    )
+    for frames in sorted(frame_counts):
+        for ratio in ratios:
+            for hit in (False, True):
+                gated, before, after = hit_null(
+                    frames, pixels, ratio, hit=hit, seed=seed
+                )
+                print(
+                    f"{frames:6d} {ratio:5g} {'one hit' if hit else 'plain':>9} "
+                    f"{gated / pixels:9.2e} {before:7d} {after:6d}",
+                    flush=True,
+                )
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--pixels", type=int, default=4_000_000)
@@ -346,7 +425,22 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="calibrate the rts_search mixture instead (P6d1)",
     )
+    parser.add_argument(
+        "--hits",
+        action="store_true",
+        help="check the refit without cosmic-ray hits instead",
+    )
+    parser.add_argument(
+        "--ratios",
+        type=float,
+        nargs="+",
+        default=[0.5, 0.7, 1.0, 2.0, math.inf],
+        help="noise ratios σ/q for --hits (inf: continuous noise)",
+    )
     args = parser.parse_args(argv)
+    if args.hits:
+        hit_calibration(args.frames, args.ratios, args.pixels, args.seed)
+        return 0
     if args.mixture:
         mixture_calibration(args.frames, args.pixels, args.seed, args.json)
         return 0

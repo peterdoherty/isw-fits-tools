@@ -43,6 +43,8 @@ from .mixture import (
     MIX_SINGLE_STATE,
     MIX_TOO_FEW,
     MixtureFit,
+    count_hits,
+    hit_mask,
     mixture_fit,
     noise_ratio,
 )
@@ -100,7 +102,10 @@ class RtsExplanation:
 
     The first fields are the search's for the pixel (``RtsSearchResult``).
     ``mixture`` is the two-state fit and ``bic_threshold`` the BIC
-    improvement it had to exceed (with the mixture); ``metrics`` the split
+    improvement it had to exceed (with the mixture); ``hits`` the frames it
+    left out as hits to find the two levels (positions in the series; empty
+    when the first fit stands), whose ``mixture.labels`` repeat the state
+    beside them; ``metrics`` the split
     metric (with split); ``spikes`` the single-frame metric (when on).
     Models not in the parameters are None. ``screened`` is True when the
     excursion screen of ``variance_or_excursion`` passed the series.
@@ -124,6 +129,7 @@ class RtsExplanation:
     mixture: MixtureFit | None = None
     bic_threshold: float = math.nan
     noise_ratio: float = math.nan
+    hits: tuple[int, ...] = ()
     metrics: RtsMetrics | None = None
     spikes: RtsSpikes | None = None
     screened: bool = False
@@ -230,6 +236,7 @@ def explain(
     metrics: RtsMetrics | None = None
     mixture: MixtureFit | None = None
     bic_threshold = ratio = math.nan
+    hits: tuple[int, ...] = ()
     if params.two_level == "split":
         metrics = rts_metrics(
             x,
@@ -248,27 +255,17 @@ def explain(
             elif metrics.kind == "step" and kind == KIND_NONE:
                 reason = REASON_STEP
     elif params.two_level == "mixture":
-        ratio = noise_ratio(values, quantum, ordered)
-        if params.thresholds == "fixed":
-            bic_threshold = float(params.bic_min)
-        else:
-            bic_threshold = float(
-                mixture_threshold(
-                    values.size, params.false_alarm_rate, np.array([ratio])
-                )[0]
+        mixture, bic_threshold, ratio = _fit_mixture(values, ordered, params, quantum)
+        count = int(count_hits(ordered[:, None], params.hit_frames)[0])
+        if mixture.verdict != MIX_RTS and count:
+            hit = hit_mask(values, count)
+            again, limit, again_ratio = _fit_mixture(
+                values[~hit], np.sort(values[~hit]), params, quantum
             )
-        mixture = mixture_fit(
-            x,
-            bic_min=bic_threshold,
-            min_separation_sigma=params.min_separation_sigma,
-            min_state_frames=params.min_state_frames,
-            min_state_fraction=params.min_state_fraction,
-            min_dwell=params.min_dwell,
-            purity=params.purity_max_sigma,
-            quantization_floor=params.quantization_floor,
-            quantum=quantum,
-            ordered=ordered,
-        )
+            if again.verdict == MIX_RTS:
+                mixture = replace(again, labels=_labels_with_hits(again.labels, hit))
+                bic_threshold, ratio = limit, again_ratio
+                hits = tuple(int(i) for i in np.flatnonzero(finite_mask)[hit])
         if examined:
             confidence, occupancy = mixture.confidence, mixture.minority
             if mixture.verdict == MIX_RTS:
@@ -291,7 +288,11 @@ def explain(
             and min(spikes.grouped_positive, spikes.grouped_negative)
             >= params.min_events_each
         )
-        refit = refit_levels(x, params, quantum) if kind == KIND_TWO_LEVEL else None
+        refit = (
+            refit_levels(without_hits(x, len(hits)), params, quantum)
+            if kind == KIND_TWO_LEVEL
+            else None
+        )
         levels = refit is not None and refit.kind == KIND_TWO_LEVEL
         defect, polarity = assign_classes(
             np.array([DEFECT_RTS if rts else DEFECT_NONE]),
@@ -329,6 +330,7 @@ def explain(
         mixture=mixture,
         bic_threshold=bic_threshold,
         noise_ratio=ratio,
+        hits=hits,
         metrics=metrics,
         spikes=spikes,
         screened=screened,
@@ -336,17 +338,69 @@ def explain(
     )
 
 
+def _fit_mixture(
+    values: np.ndarray,
+    ordered: np.ndarray,
+    params: RtsSearchParams,
+    quantum: float | None,
+) -> tuple[MixtureFit, float, float]:
+    """The mixture's fit of finite *values* (*ordered*: sorted), the BIC
+    improvement it had to exceed, and the noise ratio that gave it."""
+    ratio = noise_ratio(values, quantum, ordered)
+    if params.thresholds == "fixed":
+        limit = float(params.bic_min)
+    else:
+        limit = float(
+            mixture_threshold(values.size, params.false_alarm_rate, np.array([ratio]))[
+                0
+            ]
+        )
+    fit = mixture_fit(
+        values,
+        bic_min=limit,
+        min_separation_sigma=params.min_separation_sigma,
+        min_state_frames=params.min_state_frames,
+        min_state_fraction=params.min_state_fraction,
+        min_dwell=params.min_dwell,
+        purity=params.purity_max_sigma,
+        quantization_floor=params.quantization_floor,
+        quantum=quantum,
+        ordered=ordered,
+    )
+    return fit, limit, ratio
+
+
+def _labels_with_hits(labels: np.ndarray, hit: np.ndarray) -> np.ndarray:
+    """*labels* with a label for each *hit* frame: the state of the last frame
+    kept before it (the first kept, at the start), so it adds no transition."""
+    before = np.cumsum(~hit) - 1
+    return np.asarray(labels[np.maximum(before, 0)])
+
+
+def without_hits(series: np.ndarray, hits: int) -> np.ndarray:
+    """*series* without its *hits* hit frames (its finite frames farthest from
+    the median)."""
+    if not hits:
+        return series
+    finite = series[np.isfinite(series)]
+    return np.asarray(finite[~hit_mask(finite, hits)])
+
+
 def refit_levels(
     series: np.ndarray, params: RtsSearchParams, quantum: float | None = None
 ) -> RtsExplanation | None:
     """The two-level model's verdict on *series* without its ``outlier_frames``
     frames farthest from the median (None when too few frames remain): a
-    pixel has distinct levels when it is still two-level."""
+    pixel has distinct levels when it is still two-level. The caller leaves
+    out the frames the verdict took for hits first (``without_hits``), and
+    no more are looked for: a refit that needs one is not distinct."""
     reduced = drop_farthest(series, params.outlier_frames)
     if reduced is None:
         return None
     return explain(
-        reduced, replace(params, classes=False, single_frame=False), quantum=quantum
+        reduced,
+        replace(params, classes=False, single_frame=False, hit_frames=0),
+        quantum=quantum,
     )
 
 

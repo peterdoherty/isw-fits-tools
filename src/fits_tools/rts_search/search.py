@@ -59,10 +59,13 @@ from .explain import (  # noqa: F401  (the codes are also the search's)
     REASON_TOO_FEW,
     REASON_TWO_LEVEL,
     refit_levels,
+    without_hits,
 )
 from .mixture import (
     MIX_RTS,
+    count_hits,
     mixture_tile,
+    refit_without_hits,
 )
 from .params import COMBINED, RtsSearchParams
 from .single_frame import (
@@ -798,6 +801,19 @@ def _run_tile(
         samples = flat if clean.size == pixels else np.asfortranarray(flat[:, clean])
         # One sort serves both screens; the baseline first, as the levels overwrite it.
         s = sorted_copy(samples, ws, "sorted")
+    hits = np.zeros(pixels, dtype=np.int64)
+    if params.two_level == "mixture" and params.hit_frames:
+        if s is not None:
+            hits[clean] = count_hits(s, params.hit_frames)
+        elif clean.size:
+            hits[clean] = count_hits(
+                sorted_copy(np.asfortranarray(flat[:, clean]), ws, "sorted"),
+                params.hit_frames,
+            )
+        for c in awkward:
+            column = flat[:, c]
+            values = np.sort(column[np.isfinite(column)])[:, None]
+            hits[c] = count_hits(values, params.hit_frames)[0]
     k = settings.spike_k
     baseline_wanted = params.classes or (
         params.single_frame and n >= RTS_SPIKE_MIN_FRAMES
@@ -901,18 +917,22 @@ def _run_tile(
             rate = params.false_alarm_rate
             threshold = lambda frames, ratio: mixture_threshold(frames, rate, ratio)  # noqa: E731
         sub = flat if columns.size == pixels else np.asfortranarray(flat[:, columns])
-        mix = mixture_tile(
-            sub,
-            bic_min=threshold,
-            min_separation_sigma=params.min_separation_sigma,
-            min_state_frames=params.min_state_frames,
-            min_state_fraction=params.min_state_fraction,
-            min_dwell=params.min_dwell,
-            purity=params.purity_max_sigma,
-            quantization_floor=params.quantization_floor,
-            quantum=quantum,
-            ws=ws,
-        )
+        limits: dict[str, Any] = {
+            "bic_min": threshold,
+            "min_separation_sigma": params.min_separation_sigma,
+            "min_state_frames": params.min_state_frames,
+            "min_state_fraction": params.min_state_fraction,
+            "min_dwell": params.min_dwell,
+            "purity": params.purity_max_sigma,
+            "quantization_floor": params.quantization_floor,
+            "quantum": quantum,
+            "ws": ws,
+        }
+        mix = mixture_tile(sub, **limits)
+        hits[columns[mix.verdict == MIX_RTS]] = 0  # two levels despite any hit
+        again = np.flatnonzero(hits[columns])
+        if again.size:
+            refit_without_hits(sub, mix, again, hits[columns][again], **limits)
         confidence[columns] = mix.confidence
         occupancy[columns] = mix.minority
         rts = mix.verdict == MIX_RTS
@@ -926,7 +946,7 @@ def _run_tile(
         reason[columns[unmarked]] = [MIX_REASONS[int(v)] for v in mix.verdict[unmarked]]
     if params.classes:
         for c in np.flatnonzero(kind == KIND_TWO_LEVEL):
-            refit = refit_levels(flat[:, c], params, quantum)
+            refit = refit_levels(without_hits(flat[:, c], hits[c]), params, quantum)
             levels[c] = refit is not None and refit.kind == KIND_TWO_LEVEL
     return arrays()
 

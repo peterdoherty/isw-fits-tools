@@ -7,6 +7,28 @@ versioning for public releases.
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-28
+
+One cosmic-ray hit no longer hides a two-level RTS pixel.
+
+### Added
+
+- `RtsSearchParams.hit_frames` (2 in `COMBINED` and `NOISE`, 0 in
+  `PIPELINE_1_0` and `INSPECT_P6B3`): when the two-state fit finds no two
+  levels and up to that many frames each lie more than twice as far from the
+  median as every other frame, the pixel is fitted again without them, against
+  the threshold for the frames left. `explain()` names those frames (`hits`).
+- `tools/rts_calibration.py --hits` measures the refit's false alarms.
+
+### Changed
+
+- `COMBINED` and `NOISE` find pixels they missed, so `SEARCH_VERSION` is 3.
+  Pixels already found two-level are unchanged. Pixels with spikes of very
+  different sizes are called two-level more often (with the classes: Erratic
+  instead of Noisy or Single).
+- Parameters saved by an earlier version read back with `hit_frames` 0, the
+  search they were.
+
 ## [0.8.0] - 2026-12-25
 
 The RTS search that ISW Inspect was built with is now here, so that Inspect
@@ -271,7 +293,8 @@ calibration and image combining. Some fixes change results; read
   mask, artifact-detection, simulation, statistics, validation, and quality
   control utilities.
 
-[Unreleased]: https://github.com/peterdoherty/isw-fits-tools/compare/v0.8.0...HEAD
+[Unreleased]: https://github.com/peterdoherty/isw-fits-tools/compare/v0.9.0...HEAD
+[0.9.0]: https://github.com/peterdoherty/isw-fits-tools/releases/tag/v0.9.0
 [0.8.0]: https://github.com/peterdoherty/isw-fits-tools/releases/tag/v0.8.0
 [0.7.1]: https://github.com/peterdoherty/isw-fits-tools/releases/tag/v0.7.1
 [0.7.0]: https://github.com/peterdoherty/isw-fits-tools/releases/tag/v0.7.0

@@ -28,8 +28,8 @@ from .split import (
 )
 
 # Bump when a search with the same parameters can give another result, or
-# the parameters change. 2: the noisy-pixel classes (P6e).
-SEARCH_VERSION = 2
+# the parameters change. 2: the noisy-pixel classes (P6e). 3: hit_frames.
+SEARCH_VERSION = 3
 
 SCREENS = ("none", "variance", "variance_or_excursion")
 LEVELS = ("frame_median", "master_and_frame", "none")
@@ -56,6 +56,9 @@ class RtsSearchParams:
     and purity (None: off) limits; ``quantization_floor`` floors the
     mixture's variances at q²/12 (q: the smallest gap between values). ``float32_samples`` rounds the corrected
     samples to float32 before the models, as the analyzer stores them.
+    ``hit_frames``: when the mixture finds no two levels and up to this many
+    frames lie far beyond all the others, as cosmic-ray hits do
+    (``mixture.count_hits``), it is fitted again without them; 0 never.
     Single-frame: Inspect's ±A and
     one-sided metric with ``excursion_k`` and ``min_group``.
     Classes (``classes``; see ``defects.py``): RTS needs ±A with
@@ -81,6 +84,7 @@ class RtsSearchParams:
     min_state_fraction: float = 0.0
     min_dwell: int = 1
     quantization_floor: bool = True
+    hit_frames: int = 2
     purity_max_sigma: float | None = None
     single_frame: bool = True
     excursion_k: float = 5.0
@@ -116,6 +120,7 @@ class RtsSearchParams:
             "min_state_frames",
             "min_dwell",
             "min_group",
+            "hit_frames",
             "outlier_frames",
             "min_events_each",
         ):
@@ -141,6 +146,8 @@ class RtsSearchParams:
             raise ValueError("min_dwell must be at least 1")
         if self.min_group < 2:
             raise ValueError("min_group must be at least 2")
+        if self.hit_frames < 0:
+            raise ValueError("hit_frames must not be negative")
         if self.outlier_frames < 0:
             raise ValueError("outlier_frames must not be negative")
         if self.min_events_each < 1:
@@ -191,7 +198,9 @@ class RtsSearchParams:
     @classmethod
     def from_dict(cls, values: dict[str, Any]) -> RtsSearchParams:
         """Parameters from *values*; missing fields take their defaults, unknown ones
-        are refused, and a ``version`` key must not be newer than this module's."""
+        are refused, and a ``version`` key must not be newer than this module's.
+        Parameters of a version before 3 had no hit_frames: they get 0, the
+        search they were."""
         values = dict(values)
         version = values.pop("version", SEARCH_VERSION)
         if not isinstance(version, int) or version > SEARCH_VERSION:
@@ -199,6 +208,8 @@ class RtsSearchParams:
                 f"parameters of search version {version!r}; this module is "
                 f"version {SEARCH_VERSION}"
             )
+        if version < 3:
+            values.setdefault("hit_frames", 0)
         known = {f.name for f in fields(cls)}
         unknown = sorted(set(values) - known)
         if unknown:
@@ -287,6 +298,7 @@ PIPELINE_1_0 = RtsSearchParams(
     min_state_fraction=0.05,
     min_dwell=1,
     quantization_floor=False,
+    hit_frames=0,
     purity_max_sigma=None,
     single_frame=False,
 )
@@ -297,6 +309,7 @@ INSPECT_P6B3 = RtsSearchParams(
     thresholds="calibrated",
     min_state_frames=3,
     min_dwell=RTS_MIN_DWELL,
+    hit_frames=0,
     purity_max_sigma=RTS_PURITY,
     single_frame=True,
     excursion_k=5.0,

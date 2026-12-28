@@ -207,6 +207,12 @@ print(explain(series, COMBINED, quantum=1.0).kind)
 <tr><td><code>NOISE</code></td><td><code>COMBINED</code> plus the noisy-pixel classes and their polarity</td></tr>
 </table>
 
+<p>One cosmic-ray hit can hide two clear levels from the two-state fit. When it
+finds none, <code>COMBINED</code> and <code>NOISE</code> fit again without up to 2
+frames that lie more than twice as far from the median as every other frame
+(<code>hit_frames</code>; 0 turns it off). <code>explain()</code> names them in
+<code>hits</code>.</p>
+
 <p><code>COMBINED</code> needs at least 20 frames. <code>sweep()</code> runs
 several parameter sets while reading the frames once.</p>
 

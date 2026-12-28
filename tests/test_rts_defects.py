@@ -253,7 +253,7 @@ def test_the_noise_preset_and_old_parameters():
         3,
         3.0,
     )
-    assert SEARCH_VERSION == 2
+    assert SEARCH_VERSION == 3
     assert RtsSearchParams.from_json(NOISE.to_json()) == NOISE
     # Parameters written before the classes read back without them.
     old = {
@@ -262,8 +262,8 @@ def test_the_noise_preset_and_old_parameters():
         if k not in ("classes", "outlier_frames", "min_events_each", "noise_factor")
     }
     assert RtsSearchParams.from_dict({"version": 1, **old}) == COMBINED
-    with pytest.raises(ValueError, match="version 3"):
-        RtsSearchParams.from_dict({"version": 3})
+    with pytest.raises(ValueError, match="version 4"):
+        RtsSearchParams.from_dict({"version": 4})
 
 
 def test_the_class_results_count_in_the_memory_plan():
