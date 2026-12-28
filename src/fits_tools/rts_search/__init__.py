@@ -11,6 +11,6 @@ the results as rows and files (``catalog``, ``report``). ISW Inspect and
 isw-characterize both use it, so that a pixel is RTS by one definition.
 
 Imports only NumPy, SciPy, and the standard library. "Cube plan P6..." in
-the comments refers to isw-inspect's docs/cube-analysis-development-plan.md,
-where the package was developed.
+the comments refers to isw-inspect's
+docs/archive/cube-analysis-development-plan.md, where the package was developed.
 """
