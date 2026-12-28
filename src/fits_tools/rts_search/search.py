@@ -946,7 +946,9 @@ def _run_tile(
         reason[columns[unmarked]] = [MIX_REASONS[int(v)] for v in mix.verdict[unmarked]]
     if params.classes:
         for c in np.flatnonzero(kind == KIND_TWO_LEVEL):
-            refit = refit_levels(without_hits(flat[:, c], hits[c]), params, quantum)
+            refit = refit_levels(
+                without_hits(flat[:, c], int(hits[c])), params, quantum
+            )
             levels[c] = refit is not None and refit.kind == KIND_TWO_LEVEL
     return arrays()
 
